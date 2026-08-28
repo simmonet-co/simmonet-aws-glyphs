@@ -53,3 +53,41 @@ national set and is skipped — it is not a hazard at this latitude. Tsunami has
 no icon of its own and uses Other.
 
 Source: Guideline 2: Warnings Republishers (AIDR 2021), CC BY 4.0.
+
+## How it is consumed, and the assumption that makes
+
+Both consumers link it with a relative `file:` path:
+
+```jsonc
+// illawarra-warnings/package.json
+"@simmonet/aws-glyphs": "file:../simmonet-aws-glyphs"
+// simmonet-homehub/homehub/apps/web/package.json
+"@simmonet/aws-glyphs": "file:../../../../simmonet-aws-glyphs"
+```
+
+**That assumes all three repositories are checked out side by side**, which they
+are on the devbox, and which is where both consumers are built and deployed
+from. A clone of either repo on its own will not install.
+
+A git dependency was tried first and is the more portable answer. It does not
+work here: pnpm names its store directory after the git URL, the pinned commit
+puts a `#` in that name, and Vite reads the `#` as a URL fragment and truncates
+the path. The Vite *build* is fine; only the test runner breaks. That is a lot
+of friction to buy portability neither deploy needs.
+
+This repository is still the canonical home — pushed, backed up, and clonable —
+and moving to a git dependency later is a one-line change in each consumer if
+the deployment model ever stops being "built on the devbox".
+
+## Changing the artwork
+
+1. Edit `src/index.js`. Nothing else defines these shapes.
+2. In `illawarra-warnings`: `python3 tools/generate-glyphs.py` to re-rasterise
+   the notification PNGs and app icons, then `npx wrangler deploy`.
+3. In `simmonet-homehub`: rebuild and deploy. It renders the data directly and
+   needs no generation step.
+
+Render a contact sheet and **look at it**. Two glyphs have been wrong here and
+both were only caught by looking: a flame drawn in polar coordinates that came
+out as a ring, and five glyphs drawn too small that all read as "a triangle with
+something in it".
